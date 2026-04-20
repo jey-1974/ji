@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>무리수 냠냠 지렁이</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --danger: #e74c3c;
+            --level2: #8e44ad;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--primary);
+            touch-action: manipulation;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            color: var(--primary);
+        }
+
+        #level { color: var(--accent); }
+        .level-2-text { color: var(--level2) !important; animation: pulse 1s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        #message-box {
+            height: 30px;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .canvas-container {
+            position: relative;
+            background-color: #fff;
+            border: 4px solid var(--primary);
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .border-level2 { border-color: var(--level2) !important; }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            background-color: #fafbfc;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(2, 60px);
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            background-color: #bdc3c7;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        
+        .btn:active { background-color: #95a5a6; }
+        .btn-up { grid-column: 2; grid-row: 1; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .overlay h2 { margin-top: 0; color: var(--primary); }
+        .rules { font-size: 0.9rem; text-align: left; background: #ecf0f1; padding: 15px; border-radius: 5px; margin-bottom: 20px; line-height: 1.5;}
+        .start-btn {
+            background-color: var(--accent); color: white;
+            border: none; padding: 12px 25px; font-size: 1.2rem;
+            border-radius: 5px; cursor: pointer; font-weight: bold;
+            transition: 0.2s;
+        }
+        .start-btn:hover { background-color: #219a52; }
+    </style>
+</head>
+<body>
+
+    <h1>🐍 무리수 냠냠 지렁이</h1>
+    
+    <div class="stats">
+        <div class="stat-item">단계 <span class="stat-value" id="level">1</span></div>
+        <div class="stat-item">점수 <span class="stat-value" id="score">0</span></div>
+        <div class="stat-item">꼬리 <span class="stat-value" id="length">3</span></div>
+    </div>
+
+    <div id="message-box">게임을 시작하세요!</div>
+
+    <div class="canvas-container" id="game-board">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        
+        <div id="startScreen" class="overlay">
+            <h2>수학 지렁이 게임</h2>
+            <div class="rules">
+                <strong>[게임 규칙]</strong><br>
+                ✔️ 화면의 4개 숫자 중 <strong>무리수(예: √2, π)</strong>를 먹으세요.<br>
+                ✔️ 숫자를 1개라도 먹으면 <strong>화면이 리셋되고 새로운 4개</strong>가 나타납니다.<br>
+                ✔️ 무리수는 <strong>+10점</strong>(꼬리 길어짐), 유리수는 <strong>-10점</strong>(꼬리 짧아짐).<br>
+                🔥 <strong>100점</strong>을 달성하면 <strong>2단계(스피드업)</strong>에 진입합니다.<br>
+                ⚠️ 꼬리가 0이 되거나 벽, 몸에 부딪히면 끝납니다.
+            </div>
+            <button class="start-btn" onclick="startGame()">게임 시작</button>
+        </div>
+        
+        <div id="gameOverScreen" class="overlay" style="display: none;">
+            <h2 style="color: var(--danger);">게임 오버!</h2>
+            <p style="font-size: 1.2rem; font-weight: bold;">최종 점수: <span id="finalScore" style="color: var(--accent);"></span>점</p>
+            <p id="failReason" style="margin-bottom: 20px; line-height: 1.4;"></p>
+            <button class="start-btn" onclick="startGame()">다시 도전하기</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-up" onmousedown="changeDirection('UP')" ontouchstart="changeDirection('UP')">▲</button>
+        <button class="btn btn-left" onmousedown="changeDirection('LEFT')" ontouchstart="changeDirection('LEFT')">◀</button>
+        <button class="btn btn-down" onmousedown="changeDirection('DOWN')" ontouchstart="changeDirection('DOWN')">▼</button>
+        <button class="btn btn-right" onmousedown="changeDirection('RIGHT')" ontouchstart="changeDirection('RIGHT')">▶</button>
+    </div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    
+    const gridSize = 20; 
+    const tileCount = canvas.width / gridSize; 
+    const MAX_FOODS = 4; 
+    
+    let snake, dx, dy, score, numbersOnBoard, gameLoopId, isPlaying, level, speed;
+
+    const irrationalNumbers = ['√2', '√3', '√5', '√6', '√7', '√8', 'π', '2π', '√10', '√11', '-√2', '√12', '√15', '√20'];
+    const rationalNumbers = ['0', '1', '2', '-3', '0.5', '1/2', '1/3', '√4', '√9', '√16', '3.14', '-1.5', '0.33', '√25', '-1'];
+
+    function initGame() {
+        snake = [
+            { x: 10, y: 10 },
+            { x: 10, y: 11 },
+            { x: 10, y: 12 }
+        ];
+        dx = 0; dy = -1;
+        score = 0; level = 1; speed = 160;
+        numbersOnBoard = [];
+        isPlaying = true;
+        
+        document.getElementById('level').className = 'stat-value';
+        document.getElementById('level').style.color = 'var(--accent)';
+        document.getElementById('game-board').classList.remove('border-level2');
+        
+        updateStats();
+        showMessage("무리수를 찾아 먹으세요!", "blue");
+        
+        spawnFourNumbers(); // 시작 시 4개 생성
+    }
+
+    function startGame() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('gameOverScreen').style.display = 'none';
+        clearTimeout(gameLoopId);
+        initGame();
+        gameLoop();
+    }
+
+    function gameOver(reason) {
+        isPlaying = false;
+        clearTimeout(gameLoopId);
+        document.getElementById('gameOverScreen').style.display = 'flex';
+        document.getElementById('finalScore').innerText = score;
+        document.getElementById('failReason').innerHTML = reason.replace('\n', '<br>');
+    }
+
+    // 기존 숫자를 모두 지우고 완전히 새로운 4개의 숫자를 생성하는 함수
+    function spawnFourNumbers() {
+        numbersOnBoard = []; // 화면 리셋
+        let hasIrrational = false;
+
+        for (let i = 0; i < MAX_FOODS; i++) {
+            let forceIrrational = false;
+            
+            // 마지막 4번째를 만들 때까지 무리수가 없었다면 강제로 무리수 생성
+            if (i === MAX_FOODS - 1 && !hasIrrational) {
+                forceIrrational = true;
+            }
+
+            let isIrrational = forceIrrational ? true : (Math.random() < 0.5);
+            if (isIrrational) hasIrrational = true;
+            
+            let newX, newY, isOnSnakeOrOther;
+            do {
+                isOnSnakeOrOther = false;
+                newX = Math.floor(Math.random() * tileCount);
+                newY = Math.floor(Math.random() * tileCount);
+                
+                for(let part of snake) {
+                    if(part.x === newX && part.y === newY) isOnSnakeOrOther = true;
+                }
+                for(let num of numbersOnBoard) {
+                    if(num.x === newX && num.y === newY) isOnSnakeOrOther = true;
+                }
+            } while (isOnSnakeOrOther);
+
+            const valueArray = isIrrational ? irrationalNumbers : rationalNumbers;
+            const text = valueArray[Math.floor(Math.random() * valueArray.length)];
+
+            numbersOnBoard.push({
+                x: newX,
+                y: newY,
+                text: text,
+                isIrrational: isIrrational
+            });
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('score').innerText = score;
+        document.getElementById('length').innerText = snake.length;
+        document.getElementById('level').innerText = level;
+    }
+
+    function showMessage(msg, color) {
+        const box = document.getElementById('message-box');
+        box.innerText = msg;
+        box.style.color = color;
+    }
+
+    function gameLoop() {
+        if (!isPlaying) return;
+
+        const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+        if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+            return gameOver("벽에 부딪혔습니다!");
+        }
+
+        for (let i = 0; i < snake.length; i++) {
+            if (head.x === snake[i].x && head.y === snake[i].y) {
+                return gameOver("자기 몸을 물었습니다!");
+            }
+        }
+
+        snake.unshift(head);
+
+        let ateNumberIndex = -1;
+        for (let i = 0; i < numbersOnBoard.length; i++) {
+            if (head.x === numbersOnBoard[i].x && head.y === numbersOnBoard[i].y) {
+                ateNumberIndex = i;
+                break;
+            }
+        }
+
+        if (ateNumberIndex !== -1) {
+            const eaten = numbersOnBoard[ateNumberIndex];
+
+            if (eaten.isIrrational) {
+                score += 10;
+                showMessage(`정답! ${eaten.text} (무리수)`, "#27ae60");
+                
+                if (score >= 100 && level === 1) {
+                    level = 2;
+                    speed = 90; 
+                    showMessage("🎉 2단계 진입! 지렁이가 빨라집니다!", "var(--level2)");
+                    document.getElementById('level').classList.add('level-2-text');
+                    document.getElementById('game-board').classList.add('border-level2');
+                }
+
+            } else {
+                score -= 10;
+                showMessage(`앗! ${eaten.text}은(는) 유리수입니다!`, "#e74c3c");
+                
+                snake.pop(); 
+                snake.pop();
+
+                if (snake.length === 0) {
+                    return gameOver(`꼬리가 모두 사라졌습니다!\n(${eaten.text}은(는) 유리수입니다)`);
+                }
+            }
+            
+            // 핵심 변경점: 숫자를 하나라도 먹으면 무조건 기존 숫자 4개를 엎고 새로 4개를 뿌림
+            spawnFourNumbers();
+            updateStats();
+        } else {
+            snake.pop();
+        }
+
+        drawGame();
+        gameLoopId = setTimeout(gameLoop, speed);
+    }
+
+    function drawGame() {
+        ctx.fillStyle = "#fafbfc";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "#ecf0f1";
+        for(let i=0; i<=tileCount; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height);
+            ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize);
+            ctx.stroke();
+        }
+
+        numbersOnBoard.forEach(num => {
+            ctx.fillStyle = "#f1c40f";
+            ctx.beginPath();
+            ctx.arc(num.x * gridSize + gridSize/2, num.y * gridSize + gridSize/2, gridSize/2 - 2, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.fillStyle = "black";
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(num.text, num.x * gridSize + gridSize/2, num.y * gridSize + gridSize/2);
+        });
+
+        snake.forEach((part, index) => {
+            if (level === 1) {
+                ctx.fillStyle = index === 0 ? "#27ae60" : "#2ecc71";
+            } else {
+                ctx.fillStyle = index === 0 ? "#8e44ad" : "#9b59b6";
+            }
+            
+            ctx.fillRect(part.x * gridSize + 1, part.y * gridSize + 1, gridSize - 2, gridSize - 2);
+            
+            if (index === 0) {
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(part.x * gridSize + 6, part.y * gridSize + 6, 2, 0, Math.PI*2);
+                ctx.arc(part.x * gridSize + 14, part.y * gridSize + 6, 2, 0, Math.PI*2);
+                ctx.fill();
+            }
+        });
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if(e.key === "ArrowUp") changeDirection('UP');
+        if(e.key === "ArrowDown") changeDirection('DOWN');
+        if(e.key === "ArrowLeft") changeDirection('LEFT');
+        if(e.key === "ArrowRight") changeDirection('RIGHT');
+    });
+
+    function changeDirection(newDir) {
+        if (!isPlaying) return;
+        if(event) event.preventDefault();
+
+        if (newDir === 'UP' && dy !== 1) { dx = 0; dy = -1; }
+        if (newDir === 'DOWN' && dy !== -1) { dx = 0; dy = 1; }
+        if (newDir === 'LEFT' && dx !== 1) { dx = -1; dy = 0; }
+        if (newDir === 'RIGHT' && dx !== -1) { dx = 1; dy = 0; }
+    }
+</script>
+
+</body>
+</html>
